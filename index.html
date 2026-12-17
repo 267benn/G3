@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G3 Monitor</title>
+<style>
+:root{color-scheme:dark}
+body{font-family:system-ui,sans-serif;margin:0 auto;max-width:480px;padding:24px 18px;background:#121315;color:#f2f0ec}
+small{color:#c8864e;letter-spacing:3px;font-weight:700}
+h1{font-size:30px;margin:8px 0}
+.sub{color:#bbb8b2;border-bottom:1px solid #333;padding-bottom:20px}
+.card{background:#1c1d1f;border:1px solid #333;border-radius:18px;padding:20px;margin:20px 0}
+.card b{font-size:20px}
+#status{color:#bbb8b2;margin:8px 0 0}
+button{width:100%;padding:18px;font-size:17px;font-weight:700;border:0;border-radius:12px;background:#c8864e;color:#22130a}
+button:active{opacity:.8}
+pre{white-space:pre-wrap;word-break:break-all;min-height:80px;color:#bbb8b2;border-top:1px solid #333;padding-top:16px}
+pre:empty::before{content:"Noch keine Daten"}
+</style>
+<small>VERBINDEN</small>
+<h1>Dein Roller</h1>
+<p class="sub">Schalte den Roller ein und starte die Suche.</p>
+<div class="card"><b id="name">Kein Roller ausgewählt</b><p id="status">Nicht verbunden</p></div>
+<button id="btn">Nach Roller suchen</button>
+<pre id="log"></pre>
+<script>
+const SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const NOTIFY = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+const btn = document.getElementById('btn');
+const statusEl = document.getElementById('status');
+const logEl = document.getElementById('log');
+let device;
+
+btn.onclick = async () => {
+  if (device && device.gatt.connected) { device.gatt.disconnect(); return; }
+  if (!navigator.bluetooth) {
+    statusEl.textContent = 'Kein Web Bluetooth. Bitte in Bluefy öffnen.';
+    return;
+  }
+  try {
+    statusEl.textContent = 'Suche…';
+    device = await navigator.bluetooth.requestDevice({
+      acceptAllDevices: true,
+      optionalServices: [SERVICE]
+    });
+    device.addEventListener('gattserverdisconnected', () => {
+      statusEl.textContent = 'Getrennt';
+      btn.textContent = 'Nach Roller suchen';
+    });
+    const server = await device.gatt.connect();
+    const service = await server.getPrimaryService(SERVICE);
+    const ch = await service.getCharacteristic(NOTIFY);
+    ch.addEventListener('characteristicvaluechanged', e => {
+      const hex = Array.from(new Uint8Array(e.target.value.buffer),
+        b => b.toString(16).padStart(2, '0')).join(' ');
+      logEl.textContent = (hex + '\n' + logEl.textContent).slice(0, 5000);
+    });
+    await ch.startNotifications();
+    document.getElementById('name').textContent = device.name || 'Gerät';
+    statusEl.textContent = 'Verbunden';
+    btn.textContent = 'Trennen';
+  } catch (err) {
+    statusEl.textContent = 'Fehler: ' + err.message;
+    if (device && device.gatt.connected) device.gatt.disconnect();
+  }
+};
+</script>
+</html>
