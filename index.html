@@ -1,68 +1,137 @@
-<!doctype html>
-<html lang="de">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>G3 Monitor</title>
+<!doctype html><html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>B-Sek</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark}
-body{font-family:system-ui,sans-serif;margin:0 auto;max-width:480px;padding:24px 18px;background:#121315;color:#f2f0ec}
-small{color:#c8864e;letter-spacing:3px;font-weight:700}
-h1{font-size:30px;margin:8px 0}
-.sub{color:#bbb8b2;border-bottom:1px solid #333;padding-bottom:20px}
-.card{background:#1c1d1f;border:1px solid #333;border-radius:18px;padding:20px;margin:20px 0}
-.card b{font-size:20px}
-#status{color:#bbb8b2;margin:8px 0 0}
-button{width:100%;padding:18px;font-size:17px;font-weight:700;border:0;border-radius:12px;background:#c8864e;color:#22130a}
-button:active{opacity:.8}
-pre{white-space:pre-wrap;word-break:break-all;min-height:80px;color:#bbb8b2;border-top:1px solid #333;padding-top:16px}
-pre:empty::before{content:"Noch keine Daten"}
-</style>
-<small>VERBINDEN</small>
-<h1>Dein Roller</h1>
-<p class="sub">Schalte den Roller ein und starte die Suche.</p>
-<div class="card"><b id="name">Kein Roller ausgewählt</b><p id="status">Nicht verbunden</p></div>
-<button id="btn">Nach Roller suchen</button>
-<pre id="log"></pre>
-<script>
-const SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
-const NOTIFY = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
-const btn = document.getElementById('btn');
-const statusEl = document.getElementById('status');
-const logEl = document.getElementById('log');
-let device;
+:root{color-scheme:dark;--bg:#14161b;--card:#1e2129;--line:#30343f;--tx:#f3f5f8;--mu:#979dab;--ac:#b46bff}
+:root.light{color-scheme:light;--bg:#f2f3f7;--card:#fff;--line:#dfe2ea;--tx:#171a21;--mu:#646a78}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:Sora,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 110px}
+header,main{max-width:900px;margin:auto;padding:16px}
+header{display:flex;align-items:center;gap:10px}header b{font-size:22px;font-weight:800}
+#state{margin-left:auto;font-size:12px;color:var(--mu);border:1px solid var(--line);border-radius:99px;padding:7px 12px}
+#state.on{color:#4fe0a0;border-color:#4fe0a0}
+section{display:none}section.act{display:block;animation:in .3s}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+h1{font-size:28px;line-height:1.25;margin:6px 0 16px}h2{font-size:16px;margin:24px 0 10px}
+p{color:var(--mu);line-height:1.6;font-size:14px}
+.hero{background:var(--card);border-radius:28px;padding:16px;text-align:center}
+.hero svg{width:65%;max-width:250px;margin:8px 0}
+button,input{font:inherit;border-radius:14px;padding:15px;border:1px solid var(--line);background:var(--card);color:var(--tx);width:100%;margin-top:10px}
+button.p{background:var(--ac);border:0;color:#1d0a02;font-weight:600}button:disabled{opacity:.6}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.c span{display:block;color:var(--mu);font-size:12px}.c strong{display:block;font-size:22px;margin-top:6px}
+.c strong.na{font-size:13px;font-weight:400;color:var(--mu)}
+.bar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .8s}
+.busy .bar i{width:70%}
+.demo{display:none;background:#ffc85722;color:#e0a020;padding:10px;border-radius:12px;font-size:13px}.isdemo .demo{display:block}
+#chart{display:flex;align-items:flex-end;gap:6px;height:150px}
+#chart div{flex:1;background:var(--ac);border-radius:6px 6px 0 0;transition:height .5s}
+nav{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));max-width:600px;margin:auto;display:flex;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:5px}
+nav button{margin:0;border:0;background:none;padding:8px 0;font-size:10px;color:var(--mu)}nav button i{display:block;font-size:20px;font-style:normal}
+nav button.act{color:var(--ac);background:#b46bff1f}
+</style><style>
+:root,:root.light{color-scheme:dark;--bg:#07030d;--card:#140a2299;--line:#ffffff24;--tx:#f4edff;--mu:#a594c4;--ac:#b46bff}
+body{background:var(--bg);position:relative;z-index:0}
+.sky{position:fixed;inset:0;z-index:-1;width:100%;height:100%;pointer-events:none}
+header{margin-top:10px;width:calc(100% - 24px);background:var(--card);border:1px solid var(--line);border-radius:28px;letter-spacing:4px;backdrop-filter:blur(10px)}
+.c,.hero,nav,button,input{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.c,.hero{border-radius:28px;background:var(--card)}
+button,input{border-radius:99px}
+button.p{background:#3a136299;border:1px solid #c59bff;color:#fff;letter-spacing:2px;box-shadow:0 0 18px #9b4dff66}
+nav button.act{background:#4a177a80}
+#theme,#theme+*:not(h2){}
+</style></head><body><svg class="sky" viewBox="0 0 390 844" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+<defs><radialGradient id="m"><stop offset=".55" stop-color="#4b0fa8"/><stop offset=".92" stop-color="#a93cff"/><stop offset="1" stop-color="#e3b4ff"/></radialGradient></defs>
+<circle cx="195" cy="330" r="170" fill="url(#m)" style="filter:drop-shadow(0 0 30px #9b30ff)"/>
+<path fill="#07030d" d="M0 470h35v-50h30v30h25v-85h12v-25h4v25h14v110h30v-60h40v45h25V330h35v100h20v40h30v-75h30v55h25v-30h35v424H0z"/></svg>
+<header><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#b46bff" stroke-width="1.8" stroke-linecap="round" role="img" aria-label="B-Sek Logo"><rect x="5" y="4" width="14" height="16" rx="2.5"/><path d="M12 8.5v7M8.5 12h7M2.5 8H5M2.5 12H5M2.5 16H5M19 8h2.5M19 12h2.5M19 16h2.5"/></svg><b>B-Sek</b><div id="state">Getrennt</div></header>
+<main>
+<div class="demo">Demo-Modus: Alle Zahlen sind Beispiele, nicht von deinem Roller.</div>
 
-btn.onclick = async () => {
-  if (device && device.gatt.connected) { device.gatt.disconnect(); return; }
-  if (!navigator.bluetooth) {
-    statusEl.textContent = 'Kein Web Bluetooth. Bitte in Bluefy öffnen.';
-    return;
-  }
-  try {
-    statusEl.textContent = 'Suche…';
-    device = await navigator.bluetooth.requestDevice({
-      acceptAllDevices: true,
-      optionalServices: [SERVICE]
-    });
-    device.addEventListener('gattserverdisconnected', () => {
-      statusEl.textContent = 'Getrennt';
-      btn.textContent = 'Nach Roller suchen';
-    });
-    const server = await device.gatt.connect();
-    const service = await server.getPrimaryService(SERVICE);
-    const ch = await service.getCharacteristic(NOTIFY);
-    ch.addEventListener('characteristicvaluechanged', e => {
-      const hex = Array.from(new Uint8Array(e.target.value.buffer),
-        b => b.toString(16).padStart(2, '0')).join(' ');
-      logEl.textContent = (hex + '\n' + logEl.textContent).slice(0, 5000);
-    });
-    await ch.startNotifications();
-    document.getElementById('name').textContent = device.name || 'Gerät';
-    statusEl.textContent = 'Verbunden';
-    btn.textContent = 'Trennen';
-  } catch (err) {
-    statusEl.textContent = 'Fehler: ' + err.message;
-    if (device && device.gatt.connected) device.gatt.disconnect();
-  }
+<section id="dash" class="act">
+<p id="hi"></p><h1>Dein Scooter. Deine Kontrolle.</h1>
+
+<div class="c" id="conn" style="margin-top:10px"><span>Verbindung</span><strong id="msg" style="font-size:15px">Kein Roller verbunden</strong><div class="bar"><i id="prog"></i></div>
+<button class="p" id="btn">Scooter verbinden</button></div>
+<button id="demo">Demo-Modus ansehen</button>
+<h2>Live-Daten</h2><div class="grid" data-g="Akku,Tempo,Restreichweite,Fahrmodus"></div>
+</section>
+
+<section id="scoot"><h1>Mein Scooter</h1>
+<div class="grid" data-g="Modell,Gerätename,Seriennummer,Firmware,Motorstatus,Temperatur,Akkuspannung,Ladestatus,Fehlercodes,Empfangene Pakete"></div>
+<h2>Rohdaten</h2><p id="log" style="word-break:break-all">Noch keine Daten empfangen.</p></section>
+
+<section id="stats"><h1>Statistiken</h1>
+<div class="grid" data-g="Gesamtkilometer,Ø Tempo,Höchsttempo,Fahrzeit"></div>
+<h2>Kilometer</h2><div class="c"><div id="chart"></div><p id="ci"></p></div>
+<div class="grid"><button data-r="w">Woche</button><button data-r="m">Monat</button></div></section>
+
+<section id="rides"><h1>Fahrten</h1><div class="grid" data-g="Anzahl Fahrten,Letzte Fahrt,Aktuelle Strecke"></div>
+<p>B-Sek zeichnet noch keine Fahrten auf.</p></section>
+
+<section id="set"><h1>Einstellungen</h1>
+<h2>Profil</h2><input id="name" placeholder="Dein Name" aria-label="Dein Name">
+
+<h2>Verbindung</h2><button id="off">Scooter trennen</button>
+<h2>Datenschutz und Info</h2><p>Dein Name bleibt nur in diesem Browser. Die Seite schreibt nichts auf den Roller. B-Sek 1.0, Sprache: Deutsch.</p></section>
+
+<section id="help"><h1>Hilfe</h1>
+<div class="c"><strong style="font-size:15px">Roller wird nicht gefunden?</strong><p>Roller einschalten, Ninebot-App schließen und die Seite in Bluefy öffnen.</p></div>
+<p></p><div class="c"><strong style="font-size:15px">Warum fehlen Werte?</strong><p>Ninebot verschlüsselt die Daten. B-Sek kann sie noch nicht entschlüsseln.</p></div></section>
+</main>
+<nav></nav>
+<script>
+const $=id=>document.getElementById(id), all=q=>document.querySelectorAll(q);
+const load=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const save=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+[['dash','⌂','Start'],['scoot','🛴','Scooter'],['stats','▥','Statistik'],['rides','➤','Fahrten'],['set','⚙','Optionen'],['help','?','Hilfe']].forEach(([id,i,t],n)=>{
+ const b=document.createElement('button');b.innerHTML='<i>'+i+'</i>'+t;if(!n)b.className='act';
+ b.onclick=()=>{all('section,nav button').forEach(e=>e.classList.remove('act'));$(id).classList.add('act');b.classList.add('act');scrollTo(0,0)};
+ document.querySelector('nav').append(b)});
+all('[data-g]').forEach(g=>g.innerHTML=g.dataset.g.split(',').map(k=>`<div class="c"><span>${k}</span><strong class="na" data-k="${k}">Nicht verfügbar</strong></div>`).join(''));
+function set(k,v){all(`[data-k="${k}"]`).forEach(e=>{e.textContent=v??'Nicht verfügbar';e.classList.toggle('na',v==null)})}
+
+const ex={'Akku':'78 %','Tempo':'0 km/h','Restreichweite':'52 km','Fahrmodus':'Eco','Gesamtkilometer':'412 km','Ø Tempo':'16 km/h','Höchsttempo':'20 km/h','Fahrzeit':'26 h','Anzahl Fahrten':'64','Letzte Fahrt':'4,2 km','Aktuelle Strecke':'0 km','Temperatur':'21 °C','Akkuspannung':'39,8 V','Ladestatus':'Lädt nicht','Motorstatus':'Aus'};
+let isDemo=false,range='w';
+function chart(){
+ const d=range=='w'?[4,7,0,5,9,12,3]:[38,52,41,60];
+ $('chart').innerHTML=isDemo?d.map(v=>`<div style="height:${v/Math.max(...d)*100}%" title="${v} km"></div>`).join(''):'';
+ $('ci').textContent=isDemo?(range=='w'?'Mo bis So: ':'Woche 1 bis 4: ')+d.join(', ')+' km':'Noch keine Fahrdaten. Im Demo-Modus siehst du ein Beispiel.';
+}
+function demo(on){isDemo=on;document.body.classList.toggle('isdemo',on);for(const k in ex)set(k,on?ex[k]:null);$('demo').textContent=on?'Demo beenden':'Demo-Modus ansehen';chart()}
+$('demo').onclick=()=>demo(!isDemo);
+all('[data-r]').forEach(b=>b.onclick=()=>{range=b.dataset.r;chart()});
+
+const S='6e400001-b5a3-f393-e0a9-e50e24dcca9e',N='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+let dev,count=0;
+function status(text,pct){$('msg').textContent=text;$('prog').style.width=pct+'%'}
+function lost(text){$('state').textContent='Getrennt';$('state').className='';$('btn').textContent='Scooter verbinden';set('Gerätename',null);status(text,0)}
+const off=()=>{if(dev?.gatt.connected)dev.gatt.disconnect()};
+$('off').onclick=()=>{off();status($('msg').textContent,0)};
+$('btn').onclick=async()=>{
+ if(dev?.gatt.connected)return off();
+ if(!navigator.bluetooth)return status('Kein Bluetooth im Browser. Öffne die Seite in Bluefy.',0);
+ demo(false);$('btn').disabled=true;
+ try{
+  status('Suche Geräte…',25);
+  dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[S]});
+  dev.ongattserverdisconnected=()=>lost('Verbindung getrennt');
+  status('Verbinde mit '+(dev.name||'Gerät')+'…',60);
+  const c=await(await(await dev.gatt.connect()).getPrimaryService(S)).getCharacteristic(N);
+  c.oncharacteristicvaluechanged=e=>{set('Empfangene Pakete',++count);$('log').textContent=Array.from(new Uint8Array(e.target.value.buffer),b=>b.toString(16).padStart(2,'0')).join(' ')};
+  await c.startNotifications();
+  status('✓ Verbunden mit '+(dev.name||'Gerät'),100);
+  $('state').textContent='Verbunden';$('state').className='on';$('btn').textContent='Trennen';set('Gerätename',dev.name);
+ }catch(e){off();lost('Verbindung fehlgeschlagen: '+e.message)}
+ $('btn').disabled=false;
 };
-</script>
-</html>
+function hello(){const h=new Date().getHours();$('hi').textContent=(h<11?'Guten Morgen':h<18?'Guten Tag':'Guten Abend')+($('name').value?', '+$('name').value:'')}
+$('name').value=load('name')||'';$('name').oninput=()=>{save('name',$('name').value);hello()};
+if(load('light')=='1')document.documentElement.classList.add('light');
+if($('theme'))$('theme').onclick=()=>save('light',document.documentElement.classList.toggle('light')?'1':'0');
+hello();chart();
+</script></body></html>
